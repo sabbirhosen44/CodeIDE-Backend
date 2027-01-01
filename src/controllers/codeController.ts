@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import asyncHandler from "../utils/asyncHandler.js";
 import ErrorResponse from "../utils/errorResponse.js";
 
-const EXEC_URL = process.env.CODE_EXEC_URL || "https://serene-beyond-24282-e718ca8b277f.herokuapp.com";
+const EXEC_URL = process.env.CODE_EXEC_URL || "https://codeide-code-execution-1.onrender.com";
 
 const LANGUAGE_MAP: Record<string, string> = {
   javascript: "javascript",
