@@ -74,9 +74,9 @@ export const executeCodeController = asyncHandler(
 
     let result: Record<string, unknown>;
     try {
-      result = await pollResult(resultUrl, 20, 1000);
+      result = await pollResult(resultUrl, 30, 1000);
     } catch {
-      return next(new ErrorResponse("Code execution timed out after 20 seconds", 408));
+      return next(new ErrorResponse("Code execution timed out after 30 seconds", 408));
     }
 
     const executionTime = Date.now() - startTime;

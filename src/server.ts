@@ -1,6 +1,7 @@
+import os from "os";
 import cors from "cors";
 import dotenv from "dotenv";
-import express, { Request, Response } from "express";
+import express, { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import { connectDB } from "./config/dbConnect.js";
 import config from "./config/default.js";
@@ -23,10 +24,23 @@ const app = express();
 
 // middleware setup
 app.use(express.json());
-app.use(fileUpload({ useTempFiles: true }));
+app.use(fileUpload({ useTempFiles: true, tempFileDir: os.tmpdir() }));
 
 // enable cors
 app.use(cors({ origin: config.clientUrl, credentials: true }));
+
+// Ensure DB connection is ready for serverless invocations
+app.use(async (req: Request, res: Response, next: NextFunction) => {
+  if (req.path === "/health" || req.path === "/") {
+    return next();
+  }
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 // cloudinary configuration
 cloudinary.config({
@@ -35,8 +49,21 @@ cloudinary.config({
   api_secret: config.cloudinarySettings.apiSecret,
 });
 
+// Root route
+app.get("/", (req: Request, res: Response) => {
+  res.status(200).json({
+    status: "ok",
+    message: "CodeIDE Backend API is running",
+  });
+});
+
 // Health check route
-app.get("/health", (req: Request, res: Response) => {
+app.get("/health", async (req: Request, res: Response) => {
+  try {
+    await connectDB();
+  } catch {
+    // readyState below will reflect disconnected state
+  }
   const dbStatus = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
   res.status(200).json({
     status: "ok",
@@ -70,4 +97,8 @@ const start = async () => {
   }
 };
 
-start();
+if (!process.env.VERCEL) {
+  start();
+}
+
+export default app;
